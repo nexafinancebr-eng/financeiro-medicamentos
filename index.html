@@ -120,7 +120,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
 .tabs button[aria-selected=true] b{background:var(--bg)}
 .pgbar .seg label{padding:0 14px;flex:none}
 .pgbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.ov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 28px}
+.ov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 28px}
 .ov button{text-align:left;display:block;padding:16px;min-height:0;background:var(--soft);border:1px solid var(--line)}
 .ov button span{display:block;font-size:14px;color:var(--mute);font-weight:500}
 .ov button strong{display:block;font-family:Spectral,Georgia,serif;font-size:clamp(24px,3vw,34px);font-weight:600}
@@ -135,7 +135,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
 .dre tr.res td{font-weight:700;font-size:17px;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)}
 .dre td.pct{color:var(--mute);font-size:13px}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.ov{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.ov{grid-template-columns:minmax(0,1fr)}}
 @media print{body.pdre #app>p,body.pdre .wrap>*:not(#dre),body.pdre #dre .noprint{display:none!important}body.pdre .dre th:first-child,body.pdre .dre td:first-child{position:static}body.pdre .scroll{overflow:visible}}
 @media(prefers-reduced-motion:no-preference){.rem li,tbody tr{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
@@ -172,6 +172,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
   <div class="ov">
     <button type="button" data-go="pagar"><span>Total a pagar</span><strong class="neg" id="ovPag">R$ 0,00</strong><small id="ovPagS"></small></button>
     <button type="button" data-go="receber"><span>Total a receber</span><strong class="pos" id="ovRec">R$ 0,00</strong><small id="ovRecS"></small></button>
+    <button type="button" data-go="pagar" data-st="venc" id="ovVencB"><span>Vencidos</span><strong class="neg" id="ovVenc">R$ 0,00</strong><small id="ovVencS"></small></button>
   </div>
   <p class="mhead" id="mHead"></p>
   <section class="kpis" aria-label="Resumo do período">
@@ -198,10 +199,11 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     <div class="pgbar">
       <div class="seg" role="radiogroup" aria-label="Situação" style="display:inline-flex;white-space:nowrap">
         <label><input type="radio" name="stsaida" value="aberto" checked>A pagar</label>
+        <label><input type="radio" name="stsaida" value="venc">Vencidos</label>
         <label><input type="radio" name="stsaida" value="pago">Pagas</label>
       </div>
       <div class="chips" role="group" aria-label="Período">
-        <button type="button" class="sm" data-pg="0">Até hoje</button>
+        <button type="button" class="sm" data-pg="0">Hoje</button>
         <button type="button" class="sm" data-pg="7">7 dias</button>
         <button type="button" class="sm" data-pg="15">15 dias</button>
         <button type="button" class="sm" data-pg="31">31 dias</button>
@@ -221,10 +223,11 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     <div class="pgbar">
       <div class="seg" role="radiogroup" aria-label="Situação" style="display:inline-flex;white-space:nowrap">
         <label><input type="radio" name="stentrada" value="aberto" checked>A receber</label>
+        <label><input type="radio" name="stentrada" value="venc">Vencidos</label>
         <label><input type="radio" name="stentrada" value="pago">Recebidas</label>
       </div>
       <div class="chips" role="group" aria-label="Período">
-        <button type="button" class="sm" data-pg="0">Até hoje</button>
+        <button type="button" class="sm" data-pg="0">Hoje</button>
         <button type="button" class="sm" data-pg="7">7 dias</button>
         <button type="button" class="sm" data-pg="15">15 dias</button>
         <button type="button" class="sm" data-pg="31">31 dias</button>
@@ -560,10 +563,11 @@ const stOf=tp=>(document.querySelector(`input[name=st${tp}]:checked`)||{}).value
 const openOf=tp=>{const k=$("qConta").value;return L.filter(x=>x.tipo===tp&&x.status!=="pago"&&(!k||x.conta===k))};
 function pgItems(tp){const t0=today(),k=$("qConta").value,pago=stOf(tp)==="pago";
   if(pago){const ini=addDays(t0,-pgDays);return L.filter(x=>x.tipo===tp&&x.status==="pago"&&(!k||x.conta===k)&&(pgDays>=3650||(x.data||"")>=ini)).sort((a,b)=>(b.data||"").localeCompare(a.data||""))}
-  const lim=addDays(t0,pgDays);return openOf(tp).filter(x=>vence(x)<=lim).sort((a,b)=>vence(a).localeCompare(vence(b))||(b.valor-a.valor))}
+  if(stOf(tp)==="venc")return openOf(tp).filter(x=>vence(x)<t0).sort((a,b)=>vence(a).localeCompare(vence(b))||(b.valor-a.valor));
+  const lim=addDays(t0,pgDays);return openOf(tp).filter(x=>vence(x)>=t0&&vence(x)<=lim).sort((a,b)=>vence(a).localeCompare(vence(b))||(b.valor-a.valor))}
 function pgBlock(tp){
   const t0=today(),it=pgItems(tp),rec=tp==="entrada",pago=stOf(tp)==="pago",key=x=>pago?(x.data||""):vence(x);
-  if(!it.length)return `<p class="empty">${pago?(rec?"Nada recebido":"Nada pago")+" neste período.":"Nada "+(rec?"a receber":"a pagar")+" neste período."}</p>`;
+  if(!it.length)return `<p class="empty">${pago?(rec?"Nada recebido":"Nada pago")+" neste período.":stOf(tp)==="venc"?"Nenhuma conta vencida.":"Nada "+(rec?"a receber":"a pagar")+" neste período."}</p>`;
   const groups=[];it.forEach(x=>{const d=key(x),g=groups[groups.length-1];if(g&&g.d===d)g.items.push(x);else groups.push({d,items:[x]})});
   return groups.map(g=>{const w=dow(g.d),lab=pago?"":g.d<t0?'<span class="tag late">Vencido</span>':g.d===t0?'<span class="tag soon">Hoje</span>':g.d===addDays(t0,1)?'<span class="tag soon">Amanhã</span>':"";
     return `<div class="pgday"><span>${DOW[w]}, ${br(g.d)} ${lab}</span><span>${esc(money(sumV(g.items)))}</span></div><ul class="pg${rec?" rec":""}">`+
@@ -575,11 +579,16 @@ function pgBlock(tp){
 function renderPagar(){
   const t0=today();
   ["saida","entrada"].forEach(tp=>{const it=pgItems(tp),pago=stOf(tp)==="pago",rec=tp==="entrada",o=openOf(tp),late=o.filter(x=>vence(x)<t0);
-    $("sum"+tp).innerHTML=it.length?`<b>${it.length} conta${it.length>1?"s":""} · ${esc(money(sumV(it)))}</b>${pago?(pgDays>=3650?" · todas":" · últimos "+pgDays+" dias"):(pgDays>=3650?(rec?" · todas a receber":" · todas a pagar"):" · vencendo até "+br(addDays(t0,pgDays)))}${!pago&&late.length?` · <span class="neg">${late.length} vencida${late.length>1?"s":""} (${esc(money(sumV(late)))})</span>`:""}`:"";
+    $("sum"+tp).innerHTML=it.length?`<b>${it.length} conta${it.length>1?"s":""} · ${esc(money(sumV(it)))}</b>${stOf(tp)==="venc"?" · vencidas":pago?(pgDays>=3650?" · todas":" · últimos "+pgDays+" dias"):(pgDays>=3650?(rec?" · todas a receber":" · todas a pagar"):" · vencendo de hoje até "+br(addDays(t0,pgDays)))}${stOf(tp)==="aberto"&&late.length?` · <span class="neg">mais ${late.length} vencida${late.length>1?"s":""} (${esc(money(sumV(late)))})</span>`:""}`:"";
     $("list"+tp).innerHTML=pgBlock(tp);
+    const fut=o.filter(x=>vence(x)>=t0);
     $(rec?"tbRec":"tbPag").textContent=o.length;
-    $(rec?"ovRec":"ovPag").textContent=money(sumV(o));
-    $(rec?"ovRecS":"ovPagS").textContent=`${o.length} conta${o.length===1?"":"s"} ${rec?"a receber":"a pagar"}${late.length?` · ${late.length} vencida${late.length>1?"s":""}`:""}`});
+    $(rec?"ovRec":"ovPag").textContent=money(sumV(fut));
+    $(rec?"ovRecS":"ovPagS").textContent=`${fut.length} conta${fut.length===1?"":"s"} a vencer`});
+  {const vp=openOf("saida").filter(x=>vence(x)<t0),vr=openOf("entrada").filter(x=>vence(x)<t0);
+   $("ovVenc").textContent=money(sumV(vp)+sumV(vr));
+   $("ovVencS").textContent=`A pagar ${money(sumV(vp))} (${vp.length}) · a receber ${money(sumV(vr))} (${vr.length})`;
+   $("ovVencB").dataset.go=vp.length||!vr.length?"pagar":"receber"}
   document.querySelectorAll("[data-pg]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.pg===pgDays)));
   const fl=$("favList");if(fl)fl.innerHTML=[...new Set(L.map(x=>x.favorecido).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join("");
 }
@@ -588,7 +597,7 @@ document.querySelectorAll("input[name=stsaida],input[name=stentrada]").forEach(i
 document.querySelectorAll("[data-pgc]").forEach(b=>b.addEventListener("click",async()=>{
   const tp=b.dataset.pgc,rec=tp==="entrada",it=pgItems(tp),msg=$("cp"+tp),t0=today(),pago=stOf(tp)==="pago";
   if(!it.length){msg.textContent="Nada para copiar neste período.";return}
-  let out=`*${pago?(rec?"Contas recebidas":"Contas pagas"):(rec?"Contas a receber":"Contas a pagar")} — GL Pharma Medicamentos*\n${pago?"":pgDays>=3650?"Todas\n":"Vencimentos até "+br(addDays(t0,pgDays))+"\n"}\n`;
+  let out=`*${pago?(rec?"Contas recebidas":"Contas pagas"):stOf(tp)==="venc"?(rec?"A receber vencidos":"A pagar vencidos"):(rec?"Contas a receber":"Contas a pagar")} — GL Pharma Medicamentos*\n${pago||stOf(tp)==="venc"?"":pgDays>=3650?"Todas\n":"Vencimentos até "+br(addDays(t0,pgDays))+"\n"}\n`;
   it.forEach(x=>{const d=pago?x.data:vence(x);out+=`• ${br(d).slice(0,5)}${!pago&&d<t0?" (vencido)":""} — ${x.descricao} — ${money(x.valor)}${x.pix?" · Pix "+x.pix:""}\n${!pago&&x.linha?"  Código de barras: "+x.linha+"\n":""}`});
   out+=`\n*Total: ${money(sumV(it))}*`;
   try{await navigator.clipboard.writeText(out);msg.textContent="Lista copiada."}catch(e){msg.textContent="Não foi possível copiar neste navegador."}}));
@@ -600,7 +609,9 @@ function showTab(t){if(!TABS.includes(t))t="resumo";
   document.querySelectorAll(".tabs [data-t]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));
   if(location.hash.slice(1)!==t)history.replaceState(null,"","#"+t);
   if(t==="resumo")drawChart()}
-document.querySelectorAll(".tabs [data-t],[data-go]").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.t||b.dataset.go);window.scrollTo({top:0})}));
+document.querySelectorAll(".tabs [data-t],[data-go]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.t||b.dataset.go;
+  if(b.dataset.go){const tp=t==="receber"?"entrada":"saida",r=document.querySelector(`input[name=st${tp}][value=${b.dataset.st||"aberto"}]`);if(r){r.checked=true;renderPagar()}}
+  showTab(t);window.scrollTo({top:0})}));
 addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
 document.querySelectorAll("[data-new]").forEach(b=>b.addEventListener("click",()=>{resetForm();setTp(b.dataset.new);
   $("fCat").value=b.dataset.new==="entrada"?"Recebimento de boleto":"Pagamento de boleto";$("fMsg").textContent="";
