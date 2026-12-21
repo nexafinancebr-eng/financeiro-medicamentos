@@ -170,8 +170,8 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
 
   <div data-tab="resumo">
   <div class="ov">
-    <button type="button" data-go="pagar"><span>A pagar em aberto</span><strong class="neg" id="ovPag">R$ 0,00</strong><small id="ovPagS"></small></button>
-    <button type="button" data-go="receber"><span>A receber em aberto</span><strong class="pos" id="ovRec">R$ 0,00</strong><small id="ovRecS"></small></button>
+    <button type="button" data-go="pagar"><span>Total a pagar</span><strong class="neg" id="ovPag">R$ 0,00</strong><small id="ovPagS"></small></button>
+    <button type="button" data-go="receber"><span>Total a receber</span><strong class="pos" id="ovRec">R$ 0,00</strong><small id="ovRecS"></small></button>
   </div>
   <p class="mhead" id="mHead"></p>
   <section class="kpis" aria-label="Resumo do período">
@@ -197,7 +197,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     </div>
     <div class="pgbar">
       <div class="seg" role="radiogroup" aria-label="Situação" style="display:inline-flex;white-space:nowrap">
-        <label><input type="radio" name="stsaida" value="aberto" checked>Em aberto</label>
+        <label><input type="radio" name="stsaida" value="aberto" checked>A pagar</label>
         <label><input type="radio" name="stsaida" value="pago">Pagas</label>
       </div>
       <div class="chips" role="group" aria-label="Período">
@@ -220,7 +220,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     </div>
     <div class="pgbar">
       <div class="seg" role="radiogroup" aria-label="Situação" style="display:inline-flex;white-space:nowrap">
-        <label><input type="radio" name="stentrada" value="aberto" checked>Em aberto</label>
+        <label><input type="radio" name="stentrada" value="aberto" checked>A receber</label>
         <label><input type="radio" name="stentrada" value="pago">Recebidas</label>
       </div>
       <div class="chips" role="group" aria-label="Período">
@@ -575,11 +575,11 @@ function pgBlock(tp){
 function renderPagar(){
   const t0=today();
   ["saida","entrada"].forEach(tp=>{const it=pgItems(tp),pago=stOf(tp)==="pago",rec=tp==="entrada",o=openOf(tp),late=o.filter(x=>vence(x)<t0);
-    $("sum"+tp).innerHTML=it.length?`<b>${it.length} conta${it.length>1?"s":""} · ${esc(money(sumV(it)))}</b>${pago?(pgDays>=3650?" · todas":" · últimos "+pgDays+" dias"):(pgDays>=3650?" · todas em aberto":" · vencendo até "+br(addDays(t0,pgDays)))}${!pago&&late.length?` · <span class="neg">${late.length} vencida${late.length>1?"s":""} (${esc(money(sumV(late)))})</span>`:""}`:"";
+    $("sum"+tp).innerHTML=it.length?`<b>${it.length} conta${it.length>1?"s":""} · ${esc(money(sumV(it)))}</b>${pago?(pgDays>=3650?" · todas":" · últimos "+pgDays+" dias"):(pgDays>=3650?(rec?" · todas a receber":" · todas a pagar"):" · vencendo até "+br(addDays(t0,pgDays)))}${!pago&&late.length?` · <span class="neg">${late.length} vencida${late.length>1?"s":""} (${esc(money(sumV(late)))})</span>`:""}`:"";
     $("list"+tp).innerHTML=pgBlock(tp);
     $(rec?"tbRec":"tbPag").textContent=o.length;
     $(rec?"ovRec":"ovPag").textContent=money(sumV(o));
-    $(rec?"ovRecS":"ovPagS").textContent=`${o.length} em aberto${late.length?` · ${late.length} vencida${late.length>1?"s":""}`:""}`});
+    $(rec?"ovRecS":"ovPagS").textContent=`${o.length} conta${o.length===1?"":"s"} ${rec?"a receber":"a pagar"}${late.length?` · ${late.length} vencida${late.length>1?"s":""}`:""}`});
   document.querySelectorAll("[data-pg]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.pg===pgDays)));
   const fl=$("favList");if(fl)fl.innerHTML=[...new Set(L.map(x=>x.favorecido).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join("");
 }
@@ -588,7 +588,7 @@ document.querySelectorAll("input[name=stsaida],input[name=stentrada]").forEach(i
 document.querySelectorAll("[data-pgc]").forEach(b=>b.addEventListener("click",async()=>{
   const tp=b.dataset.pgc,rec=tp==="entrada",it=pgItems(tp),msg=$("cp"+tp),t0=today(),pago=stOf(tp)==="pago";
   if(!it.length){msg.textContent="Nada para copiar neste período.";return}
-  let out=`*${pago?(rec?"Contas recebidas":"Contas pagas"):(rec?"Contas a receber":"Contas a pagar")} — GL Pharma Medicamentos*\n${pago?"":pgDays>=3650?"Todas em aberto\n":"Vencimentos até "+br(addDays(t0,pgDays))+"\n"}\n`;
+  let out=`*${pago?(rec?"Contas recebidas":"Contas pagas"):(rec?"Contas a receber":"Contas a pagar")} — GL Pharma Medicamentos*\n${pago?"":pgDays>=3650?"Todas\n":"Vencimentos até "+br(addDays(t0,pgDays))+"\n"}\n`;
   it.forEach(x=>{const d=pago?x.data:vence(x);out+=`• ${br(d).slice(0,5)}${!pago&&d<t0?" (vencido)":""} — ${x.descricao} — ${money(x.valor)}${x.pix?" · Pix "+x.pix:""}\n${!pago&&x.linha?"  Código de barras: "+x.linha+"\n":""}`});
   out+=`\n*Total: ${money(sumV(it))}*`;
   try{await navigator.clipboard.writeText(out);msg.textContent="Lista copiada."}catch(e){msg.textContent="Não foi possível copiar neste navegador."}}));
