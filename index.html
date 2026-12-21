@@ -331,7 +331,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
 <script>
 {
 const CATS={entrada:["Recebimento de boleto"],
-saida:["Compras de mercadorias","Pagamento de boleto","Retirada de sócio"]};
+saida:["Compras de mercadorias","Frete","Pagamento de boleto","Retirada de sócio"]};
 const tipoDe=c=>c==="Transferência entre contas"?"":CATS.entrada.includes(c)?"entrada":CATS.saida.includes(c)?"saida":"";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
