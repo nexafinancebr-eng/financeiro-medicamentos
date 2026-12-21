@@ -113,6 +113,19 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
 .cols h3 span{font-family:Inter,system-ui,sans-serif;font-size:16px;white-space:nowrap}
 .pg.rec .v{color:var(--in)}
 #dre{margin:8px 0 40px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink);margin:0 0 24px;position:sticky;top:0;background:var(--bg);z-index:5;padding-top:6px}
+.tabs button{flex:none;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mute);font-weight:600;padding:10px 16px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs button b{font-weight:600;font-size:13px;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.tabs button[aria-selected=true] b{background:var(--bg)}
+.pgbar .seg label{padding:0 14px;flex:none}
+.pgbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 28px}
+.ov button{text-align:left;display:block;padding:16px;min-height:0;background:var(--soft);border:1px solid var(--line)}
+.ov button span{display:block;font-size:14px;color:var(--mute);font-weight:500}
+.ov button strong{display:block;font-family:Spectral,Georgia,serif;font-size:clamp(24px,3vw,34px);font-weight:600}
+.ov button small{display:block;color:var(--mute);font-weight:500}
+[data-tab][hidden]{display:none!important}
 .dre{border-collapse:collapse;font-size:15px;width:100%;min-width:max-content}
 .dre th,.dre td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dre th:first-child,.dre td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
@@ -122,6 +135,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
 .dre tr.res td{font-weight:700;font-size:17px;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)}
 .dre td.pct{color:var(--mute);font-size:13px}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ov{grid-template-columns:minmax(0,1fr)}}
 @media print{body.pdre #app>p,body.pdre .wrap>*:not(#dre),body.pdre #dre .noprint{display:none!important}body.pdre .dre th:first-child,body.pdre .dre td:first-child{position:static}body.pdre .scroll{overflow:visible}}
 @media(prefers-reduced-motion:no-preference){.rem li,tbody tr{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
@@ -146,6 +160,19 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     <p class="note" id="sync">Conectando…</p>
   </div>
 
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button type="button" role="tab" data-t="resumo">Resumo</button>
+    <button type="button" role="tab" data-t="pagar">Contas a pagar<b id="tbPag">0</b></button>
+    <button type="button" role="tab" data-t="receber">Contas a receber<b id="tbRec">0</b></button>
+    <button type="button" role="tab" data-t="dre">DRE</button>
+    <button type="button" role="tab" data-t="lanc">Lançamentos</button>
+  </nav>
+
+  <div data-tab="resumo">
+  <div class="ov">
+    <button type="button" data-go="pagar"><span>A pagar em aberto</span><strong class="neg" id="ovPag">R$ 0,00</strong><small id="ovPagS"></small></button>
+    <button type="button" data-go="receber"><span>A receber em aberto</span><strong class="pos" id="ovRec">R$ 0,00</strong><small id="ovRecS"></small></button>
+  </div>
   <p class="mhead" id="mHead"></p>
   <section class="kpis" aria-label="Resumo do período">
     <div class="kpi"><span>Saldo inicial</span><b id="kIni">—</b><small id="kIniP"></small>
@@ -161,26 +188,55 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Saldo ao fim de cada dia do mês"></svg></div>
     <p class="note" id="chartNote"></p>
   </section>
+  </div>
 
-  <section id="pagar">
+  <section data-tab="pagar" id="tpagar">
     <div class="pg-head">
-      <h2 style="margin:0">Contas a pagar e a receber</h2>
+      <h2 style="margin:0">Contas a pagar</h2>
+      <button type="button" class="pri" data-new="saida">+ Nova conta a pagar</button>
+    </div>
+    <div class="pgbar">
+      <div class="seg" role="radiogroup" aria-label="Situação" style="display:inline-flex;white-space:nowrap">
+        <label><input type="radio" name="stsaida" value="aberto" checked>Em aberto</label>
+        <label><input type="radio" name="stsaida" value="pago">Pagas</label>
+      </div>
       <div class="chips" role="group" aria-label="Período">
         <button type="button" class="sm" data-pg="0">Até hoje</button>
-        <button type="button" class="sm" data-pg="7" aria-pressed="true">Próximos 7 dias</button>
-        <button type="button" class="sm" data-pg="15">Próximos 15 dias</button>
-        <button type="button" class="sm" data-pg="31">Próximos 31 dias</button>
+        <button type="button" class="sm" data-pg="7">7 dias</button>
+        <button type="button" class="sm" data-pg="15">15 dias</button>
+        <button type="button" class="sm" data-pg="31">31 dias</button>
         <button type="button" class="sm" data-pg="3650">Todas</button>
       </div>
     </div>
-    <p class="pgsum" id="pgSum"></p>
-    <div class="cols">
-      <div><div id="pgPag"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><button type="button" class="pri" data-pgc="saida">Copiar contas a pagar</button><span class="copied" id="pgCopiedS" role="status"></span></div></div>
-      <div><div id="pgRec"></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><button type="button" class="pri" data-pgc="entrada">Copiar contas a receber</button><span class="copied" id="pgCopiedE" role="status"></span></div></div>
-    </div>
+    <p class="pgsum" id="sumsaida"></p>
+    <div id="listsaida"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><button type="button" data-pgc="saida">Copiar lista</button><span class="copied" id="cpsaida" role="status"></span></div>
   </section>
 
-  <section id="dre">
+  <section data-tab="receber" id="treceber">
+    <div class="pg-head">
+      <h2 style="margin:0">Contas a receber</h2>
+      <button type="button" class="pri" data-new="entrada">+ Nova conta a receber</button>
+    </div>
+    <div class="pgbar">
+      <div class="seg" role="radiogroup" aria-label="Situação" style="display:inline-flex;white-space:nowrap">
+        <label><input type="radio" name="stentrada" value="aberto" checked>Em aberto</label>
+        <label><input type="radio" name="stentrada" value="pago">Recebidas</label>
+      </div>
+      <div class="chips" role="group" aria-label="Período">
+        <button type="button" class="sm" data-pg="0">Até hoje</button>
+        <button type="button" class="sm" data-pg="7">7 dias</button>
+        <button type="button" class="sm" data-pg="15">15 dias</button>
+        <button type="button" class="sm" data-pg="31">31 dias</button>
+        <button type="button" class="sm" data-pg="3650">Todas</button>
+      </div>
+    </div>
+    <p class="pgsum" id="sumentrada"></p>
+    <div id="listentrada"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><button type="button" data-pgc="entrada">Copiar lista</button><span class="copied" id="cpentrada" role="status"></span></div>
+  </section>
+
+  <section id="dre" data-tab="dre">
     <h2>DRE / relatório</h2>
     <div class="drow noprint">
       <label>Relatório<select id="rTipo"><option value="mes">Mensal</option><option value="ano">Anual</option></select></label>
@@ -199,6 +255,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     </div>
   </section>
 
+  <div data-tab="lanc">
   <div class="grid">
     <section>
       <h2 id="fTitle">Novo lançamento</h2>
@@ -263,6 +320,7 @@ td .cat{display:block;font-size:13px;color:var(--mute)}
     </div>
     <p class="empty" id="empty" hidden>Nenhum lançamento neste filtro.</p>
   </section>
+  </div>
 </div>
 
 </div>
@@ -368,7 +426,7 @@ $("f").addEventListener("submit",async e=>{
   $("fSave").disabled=false;
 });
 function edit(id){
-  const x=L.find(r=>r.id===id);if(!x)return;editId=id;
+  const x=L.find(r=>r.id===id);if(!x)return;editId=id;showTab("lanc");
   $("fDesc").value=x.descricao||"";$("fCat").value=x.categoria||"";$("fVal").value=(Number(x.valor)||0).toFixed(2).replace(".",",");
   $("fConta").value=x.conta||CONTAS[0];$("fFav").value=x.favorecido||"";$("fPix").value=x.pix||"";$("fLinha").value=x.linha||"";$("fData").value=x.data||"";$("fVenc").value=x.vencimento||"";
   document.querySelector(`input[name=st][value=${x.status==="pago"?"pago":"pendente"}]`).checked=true;setTp(x.tipo);
@@ -492,42 +550,62 @@ function render(){
 }
 
 // ---------- contas a pagar e a receber ----------
-let pgDays=7;
+let pgDays=31;
 const DOW=["dom","seg","ter","qua","qui","sex","sáb"];
 const dow=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).getDay()};
 const linhaHtml=x=>x.linha?`<small class="linha">Código de barras: <span>${esc(x.linha)}</span> <button type="button" class="sm" data-a="clinha" data-v="${esc(x.linha)}">Copiar código</button></small>`:"";
 const vence=x=>x.vencimento||x.data||"";
-function pgItems(tp){const lim=addDays(today(),pgDays),k=$("qConta").value;
-  return L.filter(x=>x.tipo===tp&&x.status!=="pago"&&(!k||x.conta===k)&&vence(x)<=lim)
-    .sort((a,b)=>vence(a).localeCompare(vence(b))||(b.valor-a.valor))}
 const sumV=a=>a.reduce((t,x)=>t+(Number(x.valor)||0),0);
+const stOf=tp=>(document.querySelector(`input[name=st${tp}]:checked`)||{}).value||"aberto";
+const openOf=tp=>{const k=$("qConta").value;return L.filter(x=>x.tipo===tp&&x.status!=="pago"&&(!k||x.conta===k))};
+function pgItems(tp){const t0=today(),k=$("qConta").value,pago=stOf(tp)==="pago";
+  if(pago){const ini=addDays(t0,-pgDays);return L.filter(x=>x.tipo===tp&&x.status==="pago"&&(!k||x.conta===k)&&(pgDays>=3650||(x.data||"")>=ini)).sort((a,b)=>(b.data||"").localeCompare(a.data||""))}
+  const lim=addDays(t0,pgDays);return openOf(tp).filter(x=>vence(x)<=lim).sort((a,b)=>vence(a).localeCompare(vence(b))||(b.valor-a.valor))}
 function pgBlock(tp){
-  const t0=today(),it=pgItems(tp),rec=tp==="entrada";
-  let h=`<h3>${rec?"A receber":"A pagar"}<span class="${rec?"pos":"neg"}">${esc(money(sumV(it)))}</span></h3>`;
-  if(!it.length)return h+`<p class="note">Nada ${rec?"a receber":"a pagar"} neste período.</p>`;
-  const groups=[];it.forEach(x=>{const d=vence(x),g=groups[groups.length-1];if(g&&g.d===d)g.items.push(x);else groups.push({d,items:[x]})});
-  return h+groups.map(g=>{const w=dow(g.d),lab=g.d<t0?'<span class="tag late">Vencido</span>':g.d===t0?'<span class="tag soon">Hoje</span>':g.d===addDays(t0,1)?'<span class="tag soon">Amanhã</span>':"";
+  const t0=today(),it=pgItems(tp),rec=tp==="entrada",pago=stOf(tp)==="pago",key=x=>pago?(x.data||""):vence(x);
+  if(!it.length)return `<p class="empty">${pago?(rec?"Nada recebido":"Nada pago")+" neste período.":"Nada "+(rec?"a receber":"a pagar")+" neste período."}</p>`;
+  const groups=[];it.forEach(x=>{const d=key(x),g=groups[groups.length-1];if(g&&g.d===d)g.items.push(x);else groups.push({d,items:[x]})});
+  return groups.map(g=>{const w=dow(g.d),lab=pago?"":g.d<t0?'<span class="tag late">Vencido</span>':g.d===t0?'<span class="tag soon">Hoje</span>':g.d===addDays(t0,1)?'<span class="tag soon">Amanhã</span>':"";
     return `<div class="pgday"><span>${DOW[w]}, ${br(g.d)} ${lab}</span><span>${esc(money(sumV(g.items)))}</span></div><ul class="pg${rec?" rec":""}">`+
-    g.items.map(x=>`<li><span class="t">${esc(x.descricao)}<small>${x.categoria?esc(x.categoria):"Sem categoria"} · ${esc(x.conta||"Sem conta")}${x.favorecido?" · "+esc(x.favorecido):""}${x.pix?" · Pix "+esc(x.pix):""}</small>${linhaHtml(x)}</span><span class="v">${esc(money(x.valor))}</span>
-      <span class="b">${rec?"":`<button class="sm" data-a="apr" data-id="${esc(x.id)}" aria-pressed="${!!x.aprovado}">${x.aprovado?"✓ Aprovado":"Aprovar"}</button>
-      <button class="sm" data-a="agd" data-id="${esc(x.id)}" aria-pressed="${!!x.agendado}">${x.agendado?"✓ Agendado no banco":"Agendar no banco"}</button>`}
-      <button class="sm" data-a="pago" data-id="${esc(x.id)}">${rec?"Recebido":"Pago"}</button><button class="sm" data-a="edit" data-id="${esc(x.id)}">Editar</button><button class="sm" data-a="del" data-id="${esc(x.id)}">Excluir</button></span></li>`).join("")+"</ul>"}).join("");
+    g.items.map(x=>`<li><span class="t">${esc(x.descricao)}<small>${x.categoria?esc(x.categoria):"Sem categoria"} · ${esc(x.conta||"Sem conta")}${x.favorecido?" · "+esc(x.favorecido):""}${x.pix?" · Pix "+esc(x.pix):""}${pago&&x.vencimento?" · venceu "+br(x.vencimento):""}</small>${pago?"":linhaHtml(x)}</span><span class="v">${esc(money(x.valor))}</span>
+      <span class="b">${pago?`<button class="sm" data-a="pend" data-id="${esc(x.id)}">Reabrir</button>`:(rec?"":`<button class="sm" data-a="apr" data-id="${esc(x.id)}" aria-pressed="${!!x.aprovado}">${x.aprovado?"✓ Aprovado":"Aprovar"}</button>
+      <button class="sm" data-a="agd" data-id="${esc(x.id)}" aria-pressed="${!!x.agendado}">${x.agendado?"✓ Agendado no banco":"Agendar no banco"}</button>`)+`<button class="sm" data-a="pago" data-id="${esc(x.id)}">${rec?"Recebido":"Pago"}</button>`}
+      <button class="sm" data-a="edit" data-id="${esc(x.id)}">Editar</button><button class="sm" data-a="del" data-id="${esc(x.id)}">Excluir</button></span></li>`).join("")+"</ul>"}).join("");
 }
 function renderPagar(){
-  const p=pgItems("saida"),r=pgItems("entrada");
-  $("pgSum").innerHTML=`A pagar <b>${esc(money(sumV(p)))}</b> (${p.length}) · a receber <b>${esc(money(sumV(r)))}</b> (${r.length}) · diferença <b class="${sumV(r)-sumV(p)<0?"neg":"pos"}">${esc(money(sumV(r)-sumV(p)))}</b>`;
-  $("pgPag").innerHTML=pgBlock("saida");$("pgRec").innerHTML=pgBlock("entrada");
+  const t0=today();
+  ["saida","entrada"].forEach(tp=>{const it=pgItems(tp),pago=stOf(tp)==="pago",rec=tp==="entrada",o=openOf(tp),late=o.filter(x=>vence(x)<t0);
+    $("sum"+tp).innerHTML=it.length?`<b>${it.length} conta${it.length>1?"s":""} · ${esc(money(sumV(it)))}</b>${pago?(pgDays>=3650?" · todas":" · últimos "+pgDays+" dias"):(pgDays>=3650?" · todas em aberto":" · vencendo até "+br(addDays(t0,pgDays)))}${!pago&&late.length?` · <span class="neg">${late.length} vencida${late.length>1?"s":""} (${esc(money(sumV(late)))})</span>`:""}`:"";
+    $("list"+tp).innerHTML=pgBlock(tp);
+    $(rec?"tbRec":"tbPag").textContent=o.length;
+    $(rec?"ovRec":"ovPag").textContent=money(sumV(o));
+    $(rec?"ovRecS":"ovPagS").textContent=`${o.length} em aberto${late.length?` · ${late.length} vencida${late.length>1?"s":""}`:""}`});
   document.querySelectorAll("[data-pg]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.pg===pgDays)));
   const fl=$("favList");if(fl)fl.innerHTML=[...new Set(L.map(x=>x.favorecido).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join("");
 }
 document.querySelectorAll("[data-pg]").forEach(b=>b.addEventListener("click",()=>{pgDays=+b.dataset.pg;renderPagar()}));
+document.querySelectorAll("input[name=stsaida],input[name=stentrada]").forEach(i=>i.addEventListener("change",renderPagar));
 document.querySelectorAll("[data-pgc]").forEach(b=>b.addEventListener("click",async()=>{
-  const tp=b.dataset.pgc,rec=tp==="entrada",it=pgItems(tp),msg=$(rec?"pgCopiedE":"pgCopiedS"),t0=today();
+  const tp=b.dataset.pgc,rec=tp==="entrada",it=pgItems(tp),msg=$("cp"+tp),t0=today(),pago=stOf(tp)==="pago";
   if(!it.length){msg.textContent="Nada para copiar neste período.";return}
-  let out=`*${rec?"Contas a receber":"Contas a pagar"} — GL Pharma Medicamentos*\n${pgDays>=3650?"Todas em aberto":"Vencimentos até "+br(addDays(t0,pgDays))}\n\n`;
-  it.forEach(x=>{const d=vence(x);out+=`• ${br(d).slice(0,5)}${d<t0?" (vencido)":""} — ${x.descricao} — ${money(x.valor)}${x.pix?" · Pix "+x.pix:""}\n${x.linha?"  Código de barras: "+x.linha+"\n":""}`});
+  let out=`*${pago?(rec?"Contas recebidas":"Contas pagas"):(rec?"Contas a receber":"Contas a pagar")} — GL Pharma Medicamentos*\n${pago?"":pgDays>=3650?"Todas em aberto\n":"Vencimentos até "+br(addDays(t0,pgDays))+"\n"}\n`;
+  it.forEach(x=>{const d=pago?x.data:vence(x);out+=`• ${br(d).slice(0,5)}${!pago&&d<t0?" (vencido)":""} — ${x.descricao} — ${money(x.valor)}${x.pix?" · Pix "+x.pix:""}\n${!pago&&x.linha?"  Código de barras: "+x.linha+"\n":""}`});
   out+=`\n*Total: ${money(sumV(it))}*`;
   try{await navigator.clipboard.writeText(out);msg.textContent="Lista copiada."}catch(e){msg.textContent="Não foi possível copiar neste navegador."}}));
+
+// ---------- abas ----------
+const TABS=["resumo","pagar","receber","dre","lanc"];
+function showTab(t){if(!TABS.includes(t))t="resumo";
+  document.querySelectorAll("[data-tab]").forEach(el=>el.hidden=el.dataset.tab!==t);
+  document.querySelectorAll(".tabs [data-t]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));
+  if(location.hash.slice(1)!==t)history.replaceState(null,"","#"+t);
+  if(t==="resumo")drawChart()}
+document.querySelectorAll(".tabs [data-t],[data-go]").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.t||b.dataset.go);window.scrollTo({top:0})}));
+addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
+document.querySelectorAll("[data-new]").forEach(b=>b.addEventListener("click",()=>{resetForm();setTp(b.dataset.new);
+  $("fCat").value=b.dataset.new==="entrada"?"Recebimento de boleto":"Pagamento de boleto";$("fMsg").textContent="";
+  showTab("lanc");$("fTitle").textContent=b.dataset.new==="entrada"?"Nova conta a receber":"Nova conta a pagar";$("fTitle").scrollIntoView({block:"start"});$("fDesc").focus({preventScroll:true})}));
+showTab(location.hash.slice(1));
 async function toggle(id,f){const x=L.find(r=>r.id===id);if(!x)return;const{id:_,...rest}=x;try{await save("lancamentos",id,{...rest,[f]:!x[f],atualizadoEm:new Date().toISOString()})}catch(e){fail(e)}}
 
 // ---------- DRE ----------
